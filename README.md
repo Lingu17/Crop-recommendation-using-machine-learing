@@ -8,10 +8,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-Jupyter-F37626?style=flat-square" alt="Python and Jupyter" />
-  <img src="https://img.shields.io/badge/scikit--learn-10%20classifiers-F7931E?style=flat-square" alt="Ten scikit-learn classifiers" />
-  <img src="https://img.shields.io/badge/Best%20test%20accuracy-92.5%25%20(Naive%20Bayes)-16a34a?style=flat-square" alt="Best test accuracy 92.5 percent" />
-  <img src="https://img.shields.io/badge/pandas-seaborn-150458?style=flat-square" alt="pandas and seaborn" />
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/scikit--learn-pipelines-F7931E?style=flat-square" alt="scikit-learn pipelines" />
+  <img src="https://img.shields.io/badge/App-Streamlit-FF4B4B?style=flat-square" alt="Streamlit app" />
+  <img src="https://img.shields.io/badge/Hold--out%20accuracy-92.7%25-16a34a?style=flat-square" alt="Hold-out accuracy 92.7 percent" />
+  <img src="https://img.shields.io/badge/Tests-pytest-0A9EDC?style=flat-square" alt="pytest" />
 </p>
 
 <p align="center">
@@ -28,57 +29,71 @@
 
 Choosing what to plant is usually based on habit or neighbours' choices, not on what the soil and climate actually support. A wrong choice costs a full season.
 
-**This project learns which crops grow under which conditions and recommends one for new readings.** It merges two agricultural datasets, cleans and explores them, compares ten classifiers on the same split, and turns the best models into an interactive prediction function.
+**Crop Recommender turns seven field measurements into a ranked shortlist of crops, and shows why each one fits.** It ships as a Streamlit web app, a command-line tool and a reproducible training pipeline, with the original exploratory notebook kept alongside.
 
 | Capability | What you can do |
 | :--- | :--- |
-| **Data preparation** | Merge two datasets (2,200 + 1,796 rows), check missing values and remove duplicate readings. |
-| **Exploratory analysis** | Histograms, box plots, descriptive statistics, z-score and IQR outlier checks. |
-| **Model comparison** | Train and score ten scikit-learn classifiers on the same scaled train/test split. |
-| **Evaluation** | Accuracy, weighted precision, recall and F1, 5-fold cross-validation and learning curves. |
-| **Prediction** | Enter N, P, K, temperature, humidity, pH and rainfall and get a recommended crop. |
+| **Top-k recommendations** | Enter N, P, K, temperature, humidity, pH and rainfall and get the 1–5 most likely crops with confidence scores. |
+| **"Why this crop?"** | Each input is compared with the crop's typical range (25th–75th percentile) and marked *in range*, *below* or *above*. |
+| **Sample scenarios** | Start from presets such as *Monsoon paddy field* or *Dry, warm upland* and adjust. |
+| **Batch predictions** | Upload a CSV of many fields, get the best crop and confidence per row, download the results (invalid rows are flagged, not dropped). |
+| **Crop explorer** | Box plots of every condition across all 30 crops, plus a per-crop profile table. |
+| **Model report** | Cross-validation leaderboard, hold-out accuracy, macro F1 and per-crop precision/recall in the app. |
+| **Input validation** | Missing, non-numeric or physically impossible values (e.g. pH 15) are rejected with a clear message. |
+| **CLI** | `python -m crop_recommender.predict ...` prints the ranked crops in a terminal. |
 
 ### A workflow you can follow
 
-**Load → clean → merge → explore → scale → compare models → evaluate → predict**
+**Pick a preset → adjust the values → Recommend crops → read "Why rice?" → download the result, or switch to Batch predictions for a whole farm**
 
 ## Engineering decisions
 
-| Engineering problem | Implementation | Where |
+| Engineering problem | Implementation | Inspect the code |
 | :--- | :--- | :--- |
-| Two sources overlap | The datasets are concatenated, then deduplicated on the seven feature columns so repeated readings don't leak between train and test. | *Feature Engineering* section |
-| Features use very different scales (rainfall vs pH) | `StandardScaler` is fit on the training split only and applied to the test split. | *Modelling process* |
-| One model's score says little on its own | Ten classifiers are trained on the same split and compared side by side. | *Insights and Recommendations* |
-| A single split can be lucky | 5-fold cross-validation and learning curves check that accuracy is stable. | *Model Evaluation* |
+| Two datasets spell crops differently (`Groundnut`/`groundnuts`, `Soyabeans`) | Labels are lower-cased and mapped to one name before training, so one crop is never split into two classes. | [`data.py`](crop_recommender/data.py) |
+| Overlapping datasets leak rows between train and test | The merged data is deduplicated on the seven feature columns before any split. | [`data.py`](crop_recommender/data.py) |
+| Scaling outside cross-validation leaks test statistics | Every candidate is a `Pipeline(StandardScaler → classifier)`, so the scaler is fit inside each fold. | [`model.py`](crop_recommender/model.py) |
+| Picking the model on the test set overstates accuracy | Five candidates are ranked by stratified 5-fold CV on the training split; the hold-out split is scored once, after selection. | [`model.py`](crop_recommender/model.py) |
+| A bare label isn't actionable | Per-crop quartiles are stored with the model and used to explain each recommendation. | [`model.py`](crop_recommender/model.py) |
+| Saved models break across scikit-learn versions | The app loads `models/crop_model.joblib` and retrains automatically if it cannot be loaded. | [`app.py`](app.py) |
 
-All steps are in [`Crop recommendation .ipynb`](Crop%20recommendation%20.ipynb).
+## Architecture
+
+```mermaid
+flowchart LR
+    D[(data/crop_data1.csv<br/>data/crop_data2.csv)] --> C[clean + normalize labels<br/>+ deduplicate]
+    C --> CV[5 candidate pipelines<br/>stratified 5-fold CV]
+    CV --> S[best model<br/>hold-out evaluation]
+    S --> M[(models/crop_model.joblib<br/>reports/metrics.json)]
+    M --> APP[Streamlit app]
+    M --> CLI[CLI predict]
+    APP --> R[Top-k crops + explanation]
+    APP --> B[Batch CSV scoring]
+```
 
 ## Results
 
-Test accuracy on a 20% hold-out split (`random_state=42`), as recorded in the notebook:
+Generated by `python -m crop_recommender.train` (2,876 unique rows, 30 crops, 80/20 stratified split, `random_state=42`):
 
-| Model | Test accuracy |
+| Model | 5-fold CV accuracy |
 | :--- | :--- |
-| **Gaussian Naive Bayes** | **92.53%** |
-| Support Vector Machine | 91.84% |
-| K-Nearest Neighbors | 88.72% |
-| Logistic Regression | 87.67% |
-| Random Forest | 87.50% |
-| Bagging | 86.63% |
-| Gradient Boosting | 85.42% |
-| Decision Tree | 82.64% |
-| Extra Trees | 78.82% |
-| AdaBoost | 12.33% |
+| **Gaussian Naive Bayes** (selected) | **92.65% ± 0.69%** |
+| SVM (RBF kernel) | 92.09% ± 0.81% |
+| Random Forest | 89.78% ± 1.02% |
+| Logistic Regression | 87.87% ± 0.81% |
+| k-Nearest Neighbors | 87.35% ± 0.88% |
 
-For Naive Bayes: training accuracy 93.26%, weighted precision 89.02%, recall 92.53%, F1 90.19%, and mean 5-fold cross-validation accuracy **92.39%**. Training and test scores are close, so the model is not simply memorizing the training data.
+Hold-out scores for the selected model: **accuracy 92.71%**, weighted F1 90.89%, macro F1 82.98%. Full per-crop scores are in [`reports/metrics.json`](reports/metrics.json).
+
+The gap between weighted and macro F1 comes from a few small, similar classes in the second dataset (*beans*, *cowpeas*, *peas*), which have under 10 test rows each; the well-represented crops score close to 100%.
 
 <details>
 <summary><strong>Scope and known limitations</strong></summary>
 
-- The merged data covers the crops in these two datasets (22 and 19 classes); other crops cannot be recommended.
-- AdaBoost with default settings performs very poorly here and would need tuning.
-- Prediction runs inside the notebook through `input()` prompts; there is no web interface yet.
-- The data files are CSV text even though they carry an `.xls` extension (see Run locally).
+- Only the 30 crops in the two datasets can be recommended.
+- The data has no region, season or soil-texture columns, so recommendations are agronomic hints, not field advice.
+- Small classes (*beans*, *cowpeas*, *peas*) are recognised poorly and need more data.
+- The original exploratory notebook compares ten classifiers on one split; the training pipeline above is the source of truth for the shipped model.
 
 </details>
 
@@ -87,26 +102,48 @@ For Naive Bayes: training accuracy 93.26%, weighted precision 89.02%, recall 92.
 ```bash
 git clone https://github.com/Lingu17/Crop-recommendation-using-machine-learing.git
 cd Crop-recommendation-using-machine-learing
-pip install pandas numpy scikit-learn scipy seaborn matplotlib jupyter
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app.py
 ```
 
-The notebook reads `Crop_data1.csv` and `Crop_data2.csv`. The repository stores the same data as `crop_data1 (1).xls` and `crop_data2 (1).xls` (plain CSV), so copy them to the expected names first:
+Streamlit opens the app at [http://localhost:8501](http://localhost:8501). A trained model is included; to retrain and refresh the report:
 
 ```bash
-cp "crop_data1 (1).xls" Crop_data1.csv
-cp "crop_data2 (1).xls" Crop_data2.csv
-jupyter notebook "Crop recommendation .ipynb"
+python -m crop_recommender.train
 ```
 
-Run all cells. The prediction cells ask for the seven input values and print the recommended crop.
+**Command line:**
+
+```bash
+python -m crop_recommender.predict --N 90 --P 42 --K 43 --temperature 21 --humidity 82 --ph 6.5 --rainfall 203
+# 1. rice           99.7%
+```
+
+**Tests and notebook:**
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+jupyter notebook notebooks/crop_recommendation.ipynb
+```
 
 ## Project map
 
 ```text
 Crop-recommendation-using-machine-learing/
-├── Crop recommendation .ipynb   Cleaning, EDA, model comparison, evaluation, prediction
-├── crop_data1 (1).xls           Dataset 1: 2,200 rows, 22 crops (CSV format)
-└── crop_data2 (1).xls           Dataset 2: 1,796 rows, 19 crops (CSV format)
+├── app.py                         Streamlit app: recommend, batch, explorer, model report
+├── crop_recommender/
+│   ├── data.py                    Loading, label normalization, dedupe, input validation
+│   ├── model.py                   Candidate pipelines, CV selection, explain, batch, save/load
+│   ├── train.py                   Training CLI → models/ and reports/
+│   └── predict.py                 Prediction CLI
+├── data/                          crop_data1.csv (2,200 rows), crop_data2.csv (1,796 rows)
+├── models/crop_model.joblib       Trained model with crop profiles
+├── reports/metrics.json           Leaderboard and hold-out metrics
+├── notebooks/crop_recommendation.ipynb   Original EDA and model comparison
+└── tests/                         pytest suite
 ```
 
 ## Creator
