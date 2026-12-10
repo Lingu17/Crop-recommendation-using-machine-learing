@@ -25,6 +25,16 @@
 
 ---
 
+## About
+
+A machine-learning assistant that tells you which crops suit a field. Enter the soil nutrients (N, P, K), pH, temperature, humidity and rainfall, and it returns a ranked list of crops with a confidence score for each.
+
+The model was chosen by cross-validation from several classifiers and reaches **92.7% accuracy on held-out data across 30 crops**. Around the prediction sits a Farm toolkit for the decisions that follow: converting acres, guntha and hectares, a fertilizer plan in bags of DAP, urea and MOP, pH correction advice, the water gap against the crop's needs, what-if scenarios for a dry or wet season, a climate shortlist, rotation partners, side-by-side crop comparison, a profit estimate, a field notebook and a downloadable report.
+
+**Who it's for:** farmers, agriculture students and extension workers who want a quick, explainable second opinion.
+
+**Note:** the recommendations are advisory. Local soil tests and expert advice should guide final decisions.
+
 ## The product
 
 Choosing what to plant is usually based on habit or neighbours' choices, not on what the soil and climate actually support. A wrong choice costs a full season.
