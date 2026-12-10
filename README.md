@@ -42,9 +42,30 @@ Choosing what to plant is usually based on habit or neighbours' choices, not on 
 | **Input validation** | Missing, non-numeric or physically impossible values (e.g. pH 15) are rejected with a clear message. |
 | **CLI** | `python -m crop_recommender.predict ...` prints the ranked crops in a terminal. |
 
+### Farm toolkit
+
+After a recommendation, the **Farm toolkit** tab turns it into a season plan for your actual field:
+
+| # | Tool | What it does |
+| :--- | :--- | :--- |
+| 1 | **Fertilizer plan** | Gap between your soil N, P, K and the crop's typical level, converted into DAP, urea and MOP kilograms and 50 kg bags for your field (DAP's nitrogen is credited before urea). |
+| 2 | **Soil pH advice** | Whether to raise pH (lime/dolomite) or lower it (gypsum, sulphur, organic matter) to reach the crop's range. |
+| 3 | **Water budget** | Expected rain vs the crop's typical rainfall, as millimetres, litres and 10,000 L tanker loads for your area. |
+| 4 | **Weather what-if** | The best crop and confidence if the season is 30 % drier or wetter, or 2 °C hotter or cooler. |
+| 5 | **Climate shortlist** | Crops whose usual temperature, humidity and rainfall match yours, since nutrients can be corrected but climate cannot. |
+| 6 | **Rotation partner** | The best-fitting nitrogen-fixing legumes for next season. |
+| 7 | **Compare crops** | Typical conditions of up to five crops side by side. |
+| 8 | **Profit & break-even** | Revenue, profit, margin, break-even price and break-even yield from your yield, price and cost per acre. |
+| 9 | **Field notebook** | Save named fields with conditions, best crop and notes; download as CSV and load it again next season (invalid rows are skipped and counted). |
+| 10 | **Field report** | A printable Markdown report with conditions, recommendations, reasons, fertilizer plan and water budget. |
+
+Area works in hectares, acres, guntha, cents, square metres or square feet. The logic lives in [`crop_recommender/farm_tools.py`](crop_recommender/farm_tools.py) and is covered by `tests/test_farm_tools.py`. Results are planning estimates; confirm doses with a local soil test.
+
 ### A workflow you can follow
 
 **Pick a preset → adjust the values → Recommend crops → read "Why rice?" → download the result, or switch to Batch predictions for a whole farm**
+
+**Recommend → Farm toolkit → enter field area → buy the listed fertilizer bags → check the water budget and what-if table → save the field → download the field report**
 
 ## Engineering decisions
 
@@ -133,10 +154,11 @@ jupyter notebook notebooks/crop_recommendation.ipynb
 
 ```text
 Crop-recommendation-using-machine-learing/
-├── app.py                         Streamlit app: recommend, batch, explorer, model report
+├── app.py                         Streamlit app: recommend, farm toolkit, batch, explorer, model report
 ├── crop_recommender/
 │   ├── data.py                    Loading, label normalization, dedupe, input validation
 │   ├── model.py                   Candidate pipelines, CV selection, explain, batch, save/load
+│   ├── farm_tools.py              Fertilizer, pH, water, what-if, rotation, profit, notebook, report
 │   ├── train.py                   Training CLI → models/ and reports/
 │   └── predict.py                 Prediction CLI
 ├── data/                          crop_data1.csv (2,200 rows), crop_data2.csv (1,796 rows)
