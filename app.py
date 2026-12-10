@@ -28,10 +28,6 @@ st.markdown(
     .crop-card .rank { color: #2f7d3b; font-size: .8rem; font-weight: 700; letter-spacing: .08em; }
     .crop-card .name { font-size: 1.45rem; font-weight: 700; text-transform: capitalize; margin: .15rem 0; }
     .crop-card .conf { color: #4b5b4f; }
-    @media (prefers-color-scheme: dark) {
-      .crop-card { background: #142017; border-color: #24402a; }
-      .hero p, .crop-card .conf { color: #a9bdaf; }
-    }
     </style>
     """,
     unsafe_allow_html=True,
